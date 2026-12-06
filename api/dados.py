@@ -73,6 +73,12 @@ def carregar_dados_sqlite():
 
     conn = sqlite3.connect(DB_PATH)
     try:
+        # Garante coluna 'ativa' em bancos já existentes
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(materias)").fetchall()]
+        if "ativa" not in cols:
+            conn.execute("ALTER TABLE materias ADD COLUMN ativa INTEGER NOT NULL DEFAULT 1")
+            conn.commit()
+
         # 1. Matérias e requisitos
         prereq_rows = conn.execute(
             "SELECT materia_codigo, grupo_idx, req_codigo FROM materia_requisitos WHERE tipo = 'prereq' ORDER BY materia_codigo, grupo_idx, id"
@@ -85,14 +91,15 @@ def carregar_dados_sqlite():
         correqs_map = _agrupar_requisitos(correq_rows)
 
         dados_mat_map = {}
-        for codigo, nome, creditos, min_cred in conn.execute(
-            "SELECT codigo, nome, creditos, min_cred FROM materias ORDER BY codigo"
+        for codigo, nome, creditos, min_cred, ativa in conn.execute(
+            "SELECT codigo, nome, creditos, min_cred, COALESCE(ativa, 1) FROM materias ORDER BY codigo"
         ).fetchall():
             dados_mat_map[codigo] = {
                 "codigo": codigo,
                 "nome": nome,
                 "creditos": creditos,
                 "min-cred": min_cred,
+                "ativa": bool(ativa),
                 "prereqs": prereqs_map.get(codigo, [[]]),
                 "correq": correqs_map.get(codigo, [[]]),
             }

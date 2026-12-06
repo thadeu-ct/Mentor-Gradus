@@ -8,6 +8,8 @@
         "includeFiles": [
           "api/dados/**",
           "api/dados.py",
+          "api/dados_admin.py",
+          "api/sincronizar_curriculo.py",
           "api/__init__.py"
         ]
       }

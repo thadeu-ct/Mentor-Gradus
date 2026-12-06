@@ -30,7 +30,8 @@ def criar_schema(conn: sqlite3.Connection) -> None:
             codigo TEXT PRIMARY KEY,
             nome TEXT NOT NULL,
             creditos INTEGER NOT NULL,
-            min_cred INTEGER NOT NULL DEFAULT 0
+            min_cred INTEGER NOT NULL DEFAULT 0,
+            ativa INTEGER NOT NULL DEFAULT 1
         );
 
         CREATE TABLE materia_requisitos (

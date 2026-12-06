@@ -3,6 +3,8 @@ from flask_cors import CORS
 import os
 import json
 from . import dados 
+from . import dados_admin
+from . import sincronizar_curriculo
 
 # --- Inicialização do Servidor ---
 app = Flask(__name__)
@@ -133,9 +135,122 @@ def get_materias():
             "nome": m["nome"],
             "creditos": m["creditos"],
             "min-cred": m.get("min-cred", 0),
+            "ativa": m.get("ativa", True),
             "prereqs": m.get("prereqs", [[]]),
             "correq": m.get("correq", [[]]),
         }
         for m in dados_mat_map.values()
     ]
     return jsonify(lista_materias)
+
+
+# =========================================================
+# ROTAS DO MODO ADMIN (Leitura geral + Escrita no SQLite local)
+# =========================================================
+
+def _recarregar_cache_memoria():
+    global dados_form, dados_dom, dados_mat_map, dados_opt, DADOS_CARREGADOS
+    dados_form, dados_dom, dados_mat_map, dados_opt, DADOS_CARREGADOS = dados.carregar_dados()
+
+
+def _exigir_gravacao():
+    if not dados_admin.banco_gravavel():
+        return jsonify({
+            "erro": "Edição no SQLite disponível apenas rodando localmente no seu PC (no Vercel o disco é somente leitura)."
+        }), 403
+    return None
+
+
+@app.route("/api/admin/status", methods=['GET'])
+def api_admin_status():
+    return jsonify({
+        "gravavel": dados_admin.banco_gravavel(),
+        "dados_carregados": DADOS_CARREGADOS,
+    })
+
+
+@app.route("/api/admin/resumo", methods=['GET'])
+def api_admin_resumo():
+    if not DADOS_CARREGADOS:
+        return jsonify({"erro": "Dados não carregados"}), 500
+    return jsonify({
+        "gravavel": dados_admin.banco_gravavel(),
+        "formacoes": dados_form,
+        "dominios": dados_dom,
+        "optativas": dados_opt,
+        "materias": list(dados_mat_map.values()),
+    })
+
+
+@app.route("/api/admin/buscar-puc/<codigo>", methods=['GET'])
+def api_admin_buscar_puc(codigo):
+    info = sincronizar_curriculo.buscar_ementa_puc(codigo.strip().upper())
+    if info.erro:
+        return jsonify({"erro": info.erro}), 502
+    return jsonify({
+        "codigo": info.codigo,
+        "nome": info.nome,
+        "creditos": info.creditos,
+        "ementa": info.ementa,
+        "prereqs": info.prereqs,
+        "correq": info.correqs,
+        "ultima_atualizacao": info.ultima_atualizacao,
+    })
+
+
+@app.route("/api/admin/materia", methods=['POST'])
+def api_admin_salvar_materia():
+    bloqueio = _exigir_gravacao()
+    if bloqueio:
+        return bloqueio
+    try:
+        res = dados_admin.salvar_materia(request.json or {})
+        _recarregar_cache_memoria()
+        return jsonify(res)
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 400
+
+
+@app.route("/api/admin/materia/<codigo>/legada", methods=['PATCH'])
+def api_admin_toggle_legada(codigo):
+    bloqueio = _exigir_gravacao()
+    if bloqueio:
+        return bloqueio
+    try:
+        data = request.json or {}
+        ativa = bool(data.get("ativa", True))
+        res = dados_admin.definir_legada(codigo, ativa)
+        _recarregar_cache_memoria()
+        return jsonify(res)
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 400
+
+
+@app.route("/api/admin/escopo", methods=['POST'])
+def api_admin_salvar_escopo():
+    bloqueio = _exigir_gravacao()
+    if bloqueio:
+        return bloqueio
+    try:
+        res = dados_admin.salvar_escopo(request.json or {})
+        _recarregar_cache_memoria()
+        return jsonify(res)
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 400
+
+
+@app.route("/api/admin/importar-curriculo", methods=['POST'])
+def api_admin_importar_curriculo():
+    bloqueio = _exigir_gravacao()
+    if bloqueio:
+        return bloqueio
+    try:
+        data = request.json or {}
+        res = dados_admin.importar_curriculo_para_sqlite(
+            data.get("nome_formacao", ""),
+            data.get("texto_curriculo", ""),
+        )
+        _recarregar_cache_memoria()
+        return jsonify(res)
+    except Exception as e:
+        return jsonify({"erro": str(e)}), 400

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mentor Gradus - Painel Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header id="header-placeholder"></header>
+
+    <main class="admin-page">
+        <!-- Gate de Login Local -->
+        <section id="admin-login-gate" class="admin-login-gate">
+            <div class="admin-login-card">
+                <div class="admin-login-icon"><i class="fas fa-user-shield"></i></div>
+                <h2>Modo Admin</h2>
+                <p>Acesso administrativo para gerenciar cursos, domínios adicionais, matérias legadas e importação da PUC-Rio.</p>
+                <form id="admin-login-form">
+                    <input type="password" id="admin-password-input" placeholder="Senha admin (padrão: gradus-admin)" required>
+                    <button type="submit" class="cta-button cta-primary" style="width: 100%; justify-content: center;">
+                        <i class="fas fa-sign-in-alt"></i> Entrar no Painel
+                    </button>
+                </form>
+                <small id="admin-login-erro" class="admin-login-erro"></small>
+            </div>
+        </section>
+
+        <!-- Conteúdo Principal do Painel -->
+        <section id="admin-dashboard" class="admin-dashboard escondido">
+            <div class="admin-topbar">
+                <div class="admin-tabs">
+                    <button class="admin-tab active" data-tab="formacoes">Cursos / Formações</button>
+                    <button class="admin-tab" data-tab="dominios">Domínios Adicionais</button>
+                    <button class="admin-tab" data-tab="materias">Catálogo de Matérias</button>
+                    <button class="admin-tab" data-tab="importar">Importar Currículo (.txt)</button>
+                </div>
+
+                <div class="admin-topbar-right">
+                    <span id="admin-env-badge" class="admin-env-badge">Verificando ambiente...</span>
+                    <label class="admin-edit-toggle" title="Ativar ou desativar edição">
+                        <span>Modo de edição</span>
+                        <input type="checkbox" id="admin-edit-mode">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <button type="button" id="admin-logout-btn" class="admin-logout-btn" title="Sair do modo admin">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="admin-panel-card">
+                <div class="admin-panel-header">
+                    <h2 id="admin-section-title">Resumo dos cursos</h2>
+                    <div class="admin-actions-bar">
+                        <select id="admin-status-filter" class="admin-select">
+                            <option value="todos">Todos</option>
+                            <option value="ativas">Somente ativas</option>
+                            <option value="legadas">Somente legadas</option>
+                        </select>
+                        <div class="admin-search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="admin-search-input" placeholder="Buscar por código ou nome...">
+                        </div>
+                        <button type="button" id="admin-new-btn" class="admin-primary-btn">
+                            <i class="fas fa-plus"></i> <span id="admin-new-btn-label">Novo Curso</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid de Cards (Formações / Domínios / Matérias) -->
+                <div id="admin-cards-grid" class="admin-cards-grid"></div>
+
+                <!-- Aba de Importação -->
+                <div id="admin-import-panel" class="admin-import-panel escondido">
+                    <p class="admin-import-desc">
+                        Cole abaixo o texto do currículo (copiado da página da PUC-Rio) e informe o nome da Formação.
+                        O sistema separa obrigatórias e optativas, busca as opções recursivamente na PUC-Rio e filtra pré-requisitos fora do catálogo antes de salvar no SQLite.
+                    </p>
+                    <div class="admin-form-group">
+                        <label for="import-formacao-nome">Nome da Formação / Curso</label>
+                        <input type="text" id="import-formacao-nome" placeholder="Ex: Engenharia de Computação">
+                    </div>
+                    <div class="admin-form-group">
+                        <label for="import-curriculo-texto">Texto do Currículo</label>
+                        <textarea id="import-curriculo-texto" rows="12" placeholder="Cole aqui o texto com 1º PERÍODO, códigos, nomes e créditos..."></textarea>
+                    </div>
+                    <button type="button" id="import-run-btn" class="admin-primary-btn">
+                        <i class="fas fa-cloud-download-alt"></i> Sincronizar via PUC-Rio e Salvar no SQLite
+                    </button>
+                    <pre id="import-result-box" class="admin-import-result escondido"></pre>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Edição (Curso / Domínio / Matéria) -->
+    <div id="admin-modal-backdrop" class="modal-backdrop escondido"></div>
+    <div id="admin-modal" class="modal-container admin-modal escondido">
+        <div class="modal-header">
+            <h3 id="admin-modal-title">Editar</h3>
+            <button type="button" id="admin-modal-close" class="modal-fechar-btn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body" id="admin-modal-body"></div>
+    </div>
+
+    <footer id="footer-placeholder"></footer>
+
+    <script src="app.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
