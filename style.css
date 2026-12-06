@@ -2418,3 +2418,71 @@ h1 {
     max-width: 560px;
     width: 92%;
 }
+
+.admin-table-wrapper {
+    grid-column: 1 / -1;
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e2e8e7;
+    border-radius: 10px;
+}
+
+.admin-materias-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    background: #ffffff;
+}
+
+.admin-materias-table th {
+    background: #f4f7f6;
+    color: #2c3e50;
+    font-weight: 700;
+    text-align: left;
+    padding: 0.75rem 0.85rem;
+    border-bottom: 1px solid #dce3e2;
+    white-space: nowrap;
+}
+
+.admin-materias-table td {
+    padding: 0.65rem 0.85rem;
+    border-bottom: 1px solid #eef2f1;
+    color: #34495e;
+    vertical-align: middle;
+}
+
+.admin-materias-table tbody tr:hover {
+    background: #f9fbfb;
+}
+
+.admin-materias-table tbody tr.is-legacy {
+    opacity: 0.58;
+    background: #fafafa;
+}
+
+.admin-materias-table tbody tr.is-legacy .mat-name-cell {
+    text-decoration: line-through;
+}
+
+.mat-code-cell {
+    font-weight: 700;
+    color: #16a085;
+    white-space: nowrap;
+}
+
+.mat-prereq-cell {
+    font-size: 0.8rem;
+    color: #636e72;
+    max-width: 320px;
+}
+
+.mat-ativa-check {
+    width: 17px;
+    height: 17px;
+    accent-color: #1abc9c;
+    cursor: pointer;
+}
+
+.mat-ativa-check:disabled {
+    cursor: not-allowed;
+}

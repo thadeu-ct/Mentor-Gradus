@@ -48,7 +48,7 @@ function inicializarLoginAdmin() {
             dash?.classList.remove('escondido');
             carregarResumoAdmin();
         } else if (erroEl) {
-            erroEl.textContent = 'Senha incorreta. (Padrão local: gradus-admin)';
+            erroEl.textContent = 'Senha incorreta.';
         }
     });
 
@@ -253,50 +253,68 @@ function renderizarCardsMaterias(grid) {
         return;
     }
 
-    grid.innerHTML = '';
-    lista.slice(0, 120).forEach(mat => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'admin-table-wrapper';
+
+    const tabela = document.createElement('table');
+    tabela.className = 'admin-materias-table';
+    tabela.innerHTML = `
+        <thead>
+            <tr>
+                <th style="width: 72px; text-align: center;">Ativa</th>
+                <th style="width: 110px;">Código</th>
+                <th>Nome da Disciplina</th>
+                <th style="width: 85px; text-align: center;">Créditos</th>
+                <th>Pré-requisitos</th>
+                <th style="width: 90px; text-align: right;">Ações</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    `;
+
+    const tbody = tabela.querySelector('tbody');
+
+    lista.forEach(mat => {
         const ativa = mat.ativa !== false;
         const prereqsTxt = (mat.prereqs || [[]])
             .filter(g => g && g.length > 0)
             .map(g => g.join(' ou '))
-            .join(' | ') || 'Sem pré-requisitos';
+            .join(' | ') || '—';
 
-        const card = document.createElement('div');
-        card.className = `course-card materia-admin-card ${ativa ? '' : 'is-legacy'}`;
-        card.innerHTML = `
-            <div class="course-card-banner ${ativa ? 'theme-teal' : 'theme-gray'}"></div>
-            <div class="course-card-body">
-                <div class="course-card-top">
-                    <h3 class="course-card-title">${mat.codigo} — ${mat.nome}</h3>
-                </div>
-                <p class="course-card-sub">${mat.creditos} créditos • ${prereqsTxt}</p>
-                <div class="course-card-footer">
-                    <span class="course-card-badge ${ativa ? '' : 'legacy'}">${ativa ? 'Ativa' : 'Legada'}</span>
-                    ${adminState.editMode ? `
-                        <div class="materia-card-actions">
-                            <button type="button" class="mini-btn btn-edit"><i class="fas fa-pen"></i> Editar</button>
-                            <button type="button" class="mini-btn btn-legacy">${ativa ? 'Marcar Legada' : 'Reativar'}</button>
-                        </div>
-                    ` : ''}
-                </div>
-            </div>
+        const tr = document.createElement('tr');
+        if (!ativa) tr.classList.add('is-legacy');
+
+        tr.innerHTML = `
+            <td style="text-align: center;">
+                <input type="checkbox" class="mat-ativa-check" ${ativa ? 'checked' : ''} ${adminState.editMode && adminState.gravavel ? '' : 'disabled'} title="${ativa ? 'Ativa (desmarque para legada)' : 'Legada (marque para ativar)'}">
+            </td>
+            <td class="mat-code-cell">${mat.codigo}</td>
+            <td class="mat-name-cell">${mat.nome || ''}</td>
+            <td style="text-align: center;">${mat.creditos ?? 0}</td>
+            <td class="mat-prereq-cell">${prereqsTxt}</td>
+            <td style="text-align: right;">
+                <button type="button" class="mini-btn btn-edit" ${adminState.editMode ? '' : 'disabled'}>
+                    <i class="fas fa-pen"></i> Editar
+                </button>
+            </td>
         `;
 
-        if (adminState.editMode) {
-            card.querySelector('.btn-edit')?.addEventListener('click', (e) => {
-                e.stopPropagation();
-                abrirModalMateria(mat);
-            });
-            card.querySelector('.btn-legacy')?.addEventListener('click', async (e) => {
-                e.stopPropagation();
-                await alternarLegada(mat.codigo, !ativa);
-            });
-        } else {
-            card.addEventListener('click', () => abrirModalMateria(mat));
-        }
+        const check = tr.querySelector('.mat-ativa-check');
+        check?.addEventListener('change', async (e) => {
+            e.target.disabled = true;
+            await alternarLegada(mat.codigo, e.target.checked);
+        });
 
-        grid.appendChild(card);
+        tr.querySelector('.btn-edit')?.addEventListener('click', () => {
+            abrirModalMateria(mat);
+        });
+
+        tbody.appendChild(tr);
     });
+
+    wrapper.appendChild(tabela);
+    grid.innerHTML = '';
+    grid.appendChild(wrapper);
 }
 
 async function alternarLegada(codigo, novaAtiva) {
