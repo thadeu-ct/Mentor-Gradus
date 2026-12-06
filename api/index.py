@@ -7,9 +7,14 @@ from . import dados_admin
 from . import sincronizar_curriculo
 
 # --- Inicialização do Servidor ---
-app = Flask(__name__)
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+app = Flask(__name__, static_folder=ROOT_DIR, static_url_path="")
 # Permite que o frontend (JS) acesse o backend (Python)
 CORS(app) 
+
+@app.route("/")
+def serve_index():
+    return app.send_static_file("index.html")
 
 # Carrega todos os dados do banco SQLite (com fallback para JSON) UMA VEZ quando o servidor inicia
 print("Carregando dados do sistema...")
@@ -254,3 +259,7 @@ def api_admin_importar_curriculo():
         return jsonify(res)
     except Exception as e:
         return jsonify({"erro": str(e)}), 400
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000)
