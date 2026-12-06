@@ -166,6 +166,12 @@ def importar_curriculo_para_sqlite(nome_formacao: str, texto_curriculo: str) -> 
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
 
+    if resultado["resumo"]["total_catalogo_permitido"] == 0:
+        raise ValueError(
+            "Nenhuma matéria foi reconhecida no texto colado. "
+            "Verifique se o texto contém os códigos (ex: ENG4010), nomes e créditos copiados da grade."
+        )
+
     materias_dict = resultado["materias"]
     optativas_grupos = resultado["optativas_grupos"]
 

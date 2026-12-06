@@ -27,9 +27,10 @@ RELATORIO_JSON = os.path.join(DADOS_DIR, "resultado_eng_computacao.json")
 LOGS_DIR = os.path.join(DADOS_DIR, "logs_passo_a_passo")
 EMENTA_URL = "https://www.puc-rio.br/ferramentas/ementas/ementa.aspx?cd={codigo}"
 
-RE_CODIGO = re.compile(r"^[A-Z]{3}\d{4}$")
-RE_PERIODO = re.compile(r"^(\d+º PERÍODO|PERÍODO LETIVO INDETERMINADO)$", re.IGNORECASE)
-RE_CH_EXT = re.compile(r"^\d+h$", re.IGNORECASE)
+RE_CODIGO = re.compile(r"^([A-Z]{3}\d{4})$")
+RE_CODIGO_MD = re.compile(r"^\[([A-Z]{3}\d{4})\]\([^)]+\)$", re.IGNORECASE)
+RE_PERIODO = re.compile(r"^(\d+º\s*PER[ÍI]ODO|PER[ÍI]ODO\s+LETIVO\s+INDETERMINADO)$", re.IGNORECASE)
+RE_CH_EXT = re.compile(r"^\d+\s*h$", re.IGNORECASE)
 
 
 @dataclass
@@ -58,9 +59,29 @@ def eh_codigo_grupo(codigo: str) -> bool:
     return len(codigo) >= 4 and codigo[3] == "0"
 
 
+def _normalizar_codigo(token: str) -> str:
+    t = token.strip()
+    m_md = RE_CODIGO_MD.match(t)
+    if m_md:
+        return m_md.group(1).upper()
+    t_up = t.upper()
+    if RE_CODIGO.match(t_up):
+        return t_up
+    return ""
+
+
 def parsear_curriculo_txt(caminho: str) -> List[ItemCurriculo]:
     with open(caminho, "r", encoding="utf-8") as f:
-        linhas = [linha.strip() for linha in f if linha.strip()]
+        linhas_raw = [linha.strip() for linha in f if linha.strip()]
+
+    # Expande linhas separadas por TAB (\t) vindas de cópia direta de tabelas HTML do navegador
+    linhas: List[str] = []
+    for linha in linhas_raw:
+        if "\t" in linha:
+            partes = [p.strip() for p in linha.split("\t") if p.strip()]
+            linhas.extend(partes)
+        else:
+            linhas.append(linha)
 
     ignorar = {
         "Código",
@@ -84,12 +105,12 @@ def parsear_curriculo_txt(caminho: str) -> List[ItemCurriculo]:
             break
 
         if RE_PERIODO.match(linha):
-            periodo_atual = linha
+            periodo_atual = linha.upper()
             i += 1
             continue
 
-        if RE_CODIGO.match(linha):
-            codigo = linha
+        codigo = _normalizar_codigo(linha)
+        if codigo:
             nome = linhas[i + 1] if i + 1 < len(linhas) else ""
             cred_str = linhas[i + 2] if i + 2 < len(linhas) else "0"
             creditos = int(cred_str) if cred_str.isdigit() else 0
