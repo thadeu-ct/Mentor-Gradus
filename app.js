@@ -57,6 +57,20 @@ function carregarComponente(url, idElemento) {
             const elemento = document.getElementById(idElemento);
             if (elemento) {
                 elemento.innerHTML = conteudoHTML;
+                if (idElemento === 'footer-placeholder') {
+                    const yearSpan = document.getElementById('current-year');
+                    if (yearSpan) {
+                        yearSpan.textContent = new Date().getFullYear();
+                    }
+                }
+                if (idElemento === 'header-placeholder') {
+                    const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+                    elemento.querySelectorAll('.nav-link').forEach(link => {
+                        if (link.getAttribute('href') === currentPage) {
+                            link.classList.add('active');
+                        }
+                    });
+                }
             }
         })
         .catch(erro => console.error("Erro ao carregar componente:", erro));
