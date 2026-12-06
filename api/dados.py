@@ -1,6 +1,7 @@
 import json
 from collections import defaultdict
 import os
+import sqlite3
 
 def _criar_prerequisitos_funcionais(dados_mat_map, dados_opt):
     """
@@ -49,6 +50,138 @@ def _criar_prerequisitos_funcionais(dados_mat_map, dados_opt):
 # --- FUNÇÕES DE CARREGAMENTO ---
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "dados", "gradus.db")
+
+
+def _agrupar_requisitos(rows_req):
+    """Reconstrói a estrutura [[grupo0], [grupo1], ...] a partir das linhas do SQLite."""
+    grupos_por_mat = defaultdict(lambda: defaultdict(list))
+    for mat_cod, grupo_idx, req_cod in rows_req:
+        grupos_por_mat[mat_cod][grupo_idx].append(req_cod)
+
+    resultado = {}
+    for mat_cod, mapa_grupos in grupos_por_mat.items():
+        max_idx = max(mapa_grupos.keys())
+        resultado[mat_cod] = [mapa_grupos.get(i, []) for i in range(max_idx + 1)]
+    return resultado
+
+
+def carregar_dados_sqlite():
+    """Carrega todos os dados do banco SQLite (api/dados/gradus.db)."""
+    if not os.path.exists(DB_PATH):
+        raise FileNotFoundError(f"Banco SQLite não encontrado em: {DB_PATH}")
+
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        # 1. Matérias e requisitos
+        prereq_rows = conn.execute(
+            "SELECT materia_codigo, grupo_idx, req_codigo FROM materia_requisitos WHERE tipo = 'prereq' ORDER BY materia_codigo, grupo_idx, id"
+        ).fetchall()
+        correq_rows = conn.execute(
+            "SELECT materia_codigo, grupo_idx, req_codigo FROM materia_requisitos WHERE tipo = 'correq' ORDER BY materia_codigo, grupo_idx, id"
+        ).fetchall()
+
+        prereqs_map = _agrupar_requisitos(prereq_rows)
+        correqs_map = _agrupar_requisitos(correq_rows)
+
+        dados_mat_map = {}
+        for codigo, nome, creditos, min_cred in conn.execute(
+            "SELECT codigo, nome, creditos, min_cred FROM materias ORDER BY codigo"
+        ).fetchall():
+            dados_mat_map[codigo] = {
+                "codigo": codigo,
+                "nome": nome,
+                "creditos": creditos,
+                "min-cred": min_cred,
+                "prereqs": prereqs_map.get(codigo, [[]]),
+                "correq": correqs_map.get(codigo, [[]]),
+            }
+
+        # 2. Grupos de optativas
+        dados_opt = {}
+        for codigo, nome in conn.execute("SELECT codigo, nome FROM grupos_optativas ORDER BY codigo").fetchall():
+            entry = {"Opções": []}
+            if nome is not None:
+                entry["nome"] = nome
+            dados_opt[codigo] = entry
+
+        for grupo_cod, mat_cod in conn.execute(
+            "SELECT grupo_codigo, materia_codigo FROM grupo_optativa_opcoes ORDER BY grupo_codigo, ordem"
+        ).fetchall():
+            if grupo_cod in dados_opt:
+                dados_opt[grupo_cod]["Opções"].append(mat_cod)
+
+        # 3. Formações e Ênfases
+        dados_form = {}
+        for (form_nome,) in conn.execute("SELECT nome FROM formacoes ORDER BY id").fetchall():
+            dados_form[form_nome] = {
+                "obrigatórias": [],
+                "optativas": [],
+                "eletivas": [],
+                "enfase": {},
+            }
+
+        for form_nome, enf_nome in conn.execute(
+            """
+            SELECT f.nome, e.nome
+            FROM formacao_enfases e
+            JOIN formacoes f ON f.id = e.formacao_id
+            ORDER BY e.id
+            """
+        ).fetchall():
+            dados_form[form_nome]["enfase"][enf_nome] = {
+                "obrigatórias": [],
+                "optativas": [],
+                "eletivas": [],
+            }
+
+        # 4. Domínios adicionais
+        dados_dom = {}
+        for (dom_nome,) in conn.execute("SELECT nome FROM dominios ORDER BY id").fetchall():
+            dados_dom[dom_nome] = {
+                "obrigatórias": [],
+                "optativas": [],
+            }
+
+        # Preenche obrigatórias
+        for escopo_tipo, escopo_nome, form_nome, mat_cod in conn.execute(
+            "SELECT escopo_tipo, escopo_nome, formacao_nome, materia_codigo FROM curriculo_obrigatorias ORDER BY id"
+        ).fetchall():
+            if escopo_tipo == "formacao" and escopo_nome in dados_form:
+                dados_form[escopo_nome]["obrigatórias"].append(mat_cod)
+            elif escopo_tipo == "enfase" and form_nome in dados_form and escopo_nome in dados_form[form_nome]["enfase"]:
+                dados_form[form_nome]["enfase"][escopo_nome]["obrigatórias"].append(mat_cod)
+            elif escopo_tipo == "dominio" and escopo_nome in dados_dom:
+                dados_dom[escopo_nome]["obrigatórias"].append(mat_cod)
+
+        # Preenche grupos de optativas/eletivas
+        for escopo_tipo, escopo_nome, form_nome, categoria, grupo_cod, cred_nec in conn.execute(
+            "SELECT escopo_tipo, escopo_nome, formacao_nome, categoria, grupo_codigo, creditos_necessarios FROM curriculo_grupos ORDER BY id"
+        ).fetchall():
+            item = [grupo_cod, cred_nec]
+            if escopo_tipo == "formacao" and escopo_nome in dados_form:
+                dados_form[escopo_nome][categoria].append(item)
+            elif escopo_tipo == "enfase" and form_nome in dados_form and escopo_nome in dados_form[form_nome]["enfase"]:
+                dados_form[form_nome]["enfase"][escopo_nome][categoria].append(item)
+            elif escopo_tipo == "dominio" and escopo_nome in dados_dom:
+                dados_dom[escopo_nome].setdefault(categoria, []).append(item)
+
+        dados_mat_map = _criar_prerequisitos_funcionais(dados_mat_map, dados_opt)
+        print("Dados SQLite carregados com sucesso.")
+        return dados_form, dados_dom, dados_mat_map, dados_opt, True
+    finally:
+        conn.close()
+
+
+def carregar_dados():
+    """Carrega do SQLite (preferencial) com fallback para JSON."""
+    if os.path.exists(DB_PATH):
+        try:
+            return carregar_dados_sqlite()
+        except Exception as e:
+            print(f"Aviso: falha ao carregar SQLite ({e}), tentando JSON...")
+    return carregar_dados_json()
+
 
 def carregar_dados_json():
     """Carrega todos os arquivos JSON de uma vez."""

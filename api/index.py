@@ -9,12 +9,12 @@ app = Flask(__name__)
 # Permite que o frontend (JS) acesse o backend (Python)
 CORS(app) 
 
-# Carrega todos os dados dos JSONs UMA VEZ quando o servidor inicia
-print("Carregando dados JSON...")
-dados_form, dados_dom, dados_mat_map, dados_opt, DADOS_CARREGADOS = dados.carregar_dados_json()
+# Carrega todos os dados do banco SQLite (com fallback para JSON) UMA VEZ quando o servidor inicia
+print("Carregando dados do sistema...")
+dados_form, dados_dom, dados_mat_map, dados_opt, DADOS_CARREGADOS = dados.carregar_dados()
 
 if not DADOS_CARREGADOS:
-    print("ERRO CRÍTICO: Servidor não pode iniciar sem os arquivos JSON.")
+    print("ERRO CRÍTICO: Servidor não pode iniciar sem a base de dados.")
     
 # --- Endpoint 1: Processamento Principal ---
 @app.route("/api/processar-estado", methods=['POST'])
@@ -124,14 +124,18 @@ def api_get_dados_optativas():
 # --- Endpoint 7: Enviar dicionário de Materias (Para cards da grade horária) ---
 @app.route('/api/get-dados-materias', methods=['GET'])
 def get_materias():
-    try:
-        # Garante que o caminho esteja correto a partir da pasta 'api'
-        # Ajuste o 'dados/materias.json' se a estrutura de pastas for diferente
-        caminho_arquivo = os.path.join(os.path.dirname(__file__), 'dados', 'materias.json')
-        
-        with open(caminho_arquivo, 'r', encoding='utf-8') as f:
-            dados = json.load(f)
-            
-        return jsonify(dados)
-    except Exception as e:
-        return jsonify({"erro": str(e)}), 500
+    if not DADOS_CARREGADOS:
+        return jsonify({"erro": "Dados não carregados"}), 500
+
+    lista_materias = [
+        {
+            "codigo": m["codigo"],
+            "nome": m["nome"],
+            "creditos": m["creditos"],
+            "min-cred": m.get("min-cred", 0),
+            "prereqs": m.get("prereqs", [[]]),
+            "correq": m.get("correq", [[]]),
+        }
+        for m in dados_mat_map.values()
+    ]
+    return jsonify(lista_materias)
