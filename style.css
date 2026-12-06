@@ -1742,8 +1742,8 @@ h1 {
 .grafo-container {
     display: flex;
     width: 100%;
-    /* Altura total menos o Header (4.5rem) e sem scroll na página principal */
-    height: calc(100vh - 4.5rem); 
+    /* Altura total menos Header (4.5rem) e Footer (3.5rem) */
+    height: calc(100vh - 4.5rem - 3.5rem);
     position: relative;
     overflow: hidden;
 }
@@ -1751,6 +1751,7 @@ h1 {
 /* Área do Cytoscape (Canvas) */
 #cy {
     flex-grow: 1; /* Ocupa todo o espaço restante */
+    height: 100%;
     background-color: #f4f7f6;
     /* Empurra o grafo para a direita para não ficar embaixo da sidebar fixa */
     margin-left: 280px; 
@@ -1761,6 +1762,123 @@ h1 {
 /* Ajuste quando a sidebar está recolhida */
 #cy.recolhido {
     margin-left: 80px;
+}
+
+/* Barra de controles de zoom do grafo */
+.grafo-toolbar {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 15;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 6px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    border: 1px solid #e0e6e5;
+}
+
+.grafo-toolbar button {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #2c3e50;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.grafo-toolbar button:hover {
+    background-color: #1abc9c;
+    color: #ffffff;
+}
+
+/* Tooltip de especificações da matéria no hover */
+.grafo-tooltip {
+    position: fixed;
+    z-index: 500;
+    pointer-events: none;
+    background-color: #ffffff;
+    color: #2c3e50;
+    border: 1px solid #dce3e2;
+    border-left: 4px solid #1abc9c;
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(44, 62, 80, 0.18);
+    max-width: 290px;
+    min-width: 220px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    transition: opacity 0.12s ease;
+}
+
+.grafo-tooltip.escondido {
+    display: none;
+}
+
+.grafo-tooltip-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.grafo-tooltip-code {
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: #16a085;
+    letter-spacing: 0.03em;
+}
+
+.grafo-tooltip-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background-color: #eef3f2;
+    color: #34495e;
+}
+
+.grafo-tooltip-badge.optativa {
+    background-color: #fff3e0;
+    color: #d35400;
+}
+
+.grafo-tooltip-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #2c3e50;
+    margin-bottom: 8px;
+}
+
+.grafo-tooltip-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    padding-top: 8px;
+    border-top: 1px solid #eef2f1;
+    font-size: 0.8rem;
+    color: #576574;
+}
+
+.grafo-tooltip-meta strong {
+    color: #2c3e50;
+}
+
+.grafo-tooltip-reqs {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed #e6ebea;
+    font-size: 0.78rem;
+    color: #576574;
 }
 
 /* Painel de Legenda Flutuante */
