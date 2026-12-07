@@ -162,7 +162,9 @@ function atualizarGrafoLogica() {
     });
 
     const codigosParaExibir = new Set();
+    const gruposOptativasCurso = new Set();
     const adicionar = (lista) => { if (lista) lista.forEach(c => codigosParaExibir.add(c)); };
+    const adicionarGrupos = (lista) => { if (lista) lista.forEach(g => { if (g && g[0]) gruposOptativasCurso.add(g[0]); }); };
 
     const enfaseChip = document.querySelector("#enfase-selection .chip-selected");
     const nomeEnfase = enfaseChip ? enfaseChip.dataset.value : null;
@@ -171,8 +173,12 @@ function atualizarGrafoLogica() {
         const dados = window.dadosFormacoes?.[chip.dataset.value];
         if (dados) {
             adicionar(dados.obrigatórias);
+            adicionarGrupos(dados.optativas);
+            adicionarGrupos(dados.eletivas);
             if (nomeEnfase && dados.enfase && dados.enfase[nomeEnfase]) {
                 adicionar(dados.enfase[nomeEnfase].obrigatórias);
+                adicionarGrupos(dados.enfase[nomeEnfase].optativas);
+                adicionarGrupos(dados.enfase[nomeEnfase].eletivas);
             }
         }
     });
@@ -181,6 +187,7 @@ function atualizarGrafoLogica() {
         const dados = window.dadosDominios?.[chip.dataset.value];
         if (dados) {
             adicionar(dados.obrigatórias);
+            adicionarGrupos(dados.optativas);
         }
     });
 
@@ -228,13 +235,69 @@ function atualizarGrafoLogica() {
     const materiasBase = (window.dadosMaterias || []).filter(m => codigosParaExibir.has(m.codigo));
     materiasBase.forEach(mat => criarNo(mat.codigo, mat.nome, 'normal', mat));
 
+    // Compacta grupos de optativas do curso cujas opções aparecem todas como pré-requisitos OU
+    const compactarPrereqsComGrupos = (prereqs) => {
+        if (!prereqs || prereqs.length === 0) return [[]];
+        const simplesSet = new Set(
+            prereqs.filter(g => g && g.length === 1).map(g => g[0])
+        );
+        const gruposSubstituidos = [];
+        const codigosCobertos = new Set();
+
+        gruposOptativasCurso.forEach(codGrupo => {
+            const opcoes = window.dadosOptativas?.[codGrupo]?.['Opções'] || [];
+            if (opcoes.length >= 2 && opcoes.every(op => simplesSet.has(op))) {
+                gruposSubstituidos.push([codGrupo]);
+                opcoes.forEach(op => codigosCobertos.add(op));
+            }
+        });
+
+        if (gruposSubstituidos.length === 0) return prereqs;
+
+        const resultado = [];
+        prereqs.forEach(g => {
+            if (g && g.length === 1 && codigosCobertos.has(g[0])) return;
+            if (g && g.length > 0) resultado.push(g);
+        });
+        return [...gruposSubstituidos, ...resultado];
+    };
+
+    const conectarPrereqsComunsDoGrupo = (codGrupo) => {
+        const opcoes = window.dadosOptativas?.[codGrupo]?.['Opções'] || [];
+        if (opcoes.length === 0) return;
+
+        // Encontra pré-requisitos (simples) presentes em TODAS as opções do grupo
+        let comuns = null;
+        opcoes.forEach(opCod => {
+            const opMat = mapaMaterias.get(opCod);
+            const simples = new Set(
+                (opMat?.prereqs || [])
+                    .filter(g => g && g.length === 1 && codigosParaExibir.has(g[0]))
+                    .map(g => g[0])
+            );
+            if (comuns === null) {
+                comuns = simples;
+            } else {
+                comuns = new Set([...comuns].filter(x => simples.has(x)));
+            }
+        });
+
+        if (comuns && comuns.size > 0) {
+            comuns.forEach(reqCod => {
+                criarNo(reqCod, reqCod, 'normal');
+                adicionarAresta(`e_${reqCod}_${codGrupo}`.replace(/\s/g, ''), reqCod, codGrupo, 'prerequisito');
+            });
+        }
+    };
+
     materiasBase.forEach(mat => {
-        if (mat.prereqs) {
-            mat.prereqs.forEach(grupo => {
+        const prereqsCompactados = compactarPrereqsComGrupos(mat.prereqs);
+        if (prereqsCompactados) {
+            prereqsCompactados.forEach(grupo => {
                 grupo.forEach(req => {
                     if (!req) return;
 
-                    // Se tem pelo menos 4 letras e o 4º caractere (índice 3) é '0' -> É Grupo (Ex: INF0307)
+                    // Se tem pelo menos 4 letras e o 4º caractere (índice 3) é '0' -> É Grupo (Ex: INF0307, CRE0712)
                     const ehGrupo = (req.length >= 4 && req[3] === '0');
                     let origem = req;
 
@@ -254,8 +317,19 @@ function atualizarGrafoLogica() {
                         const nomeGrupo = dadosGrupo ? (dadosGrupo.nome || "Grupo de Optativa") : "Grupo de Optativa";
                         const credGrupo = dadosGrupo && typeof dadosGrupo.creditos === 'number' ? dadosGrupo.creditos : null;
                         criarNo(req, nomeGrupo, 'optativa', { nome: nomeGrupo, creditos: credGrupo, 'min-cred': 0 });
+                        conectarPrereqsComunsDoGrupo(req);
                     } else {
                         criarNo(req, req, 'normal');
+                        // Se esse pré-requisito não estava em materiasBase, ainda conecta seus próprios pré-reqs já existentes no grafo
+                        const reqMat = mapaMaterias.get(req);
+                        if (reqMat && reqMat.prereqs && !codigosParaExibir.has(req)) {
+                            reqMat.prereqs.forEach(g => g.forEach(p => {
+                                if (p && codigosParaExibir.has(p)) {
+                                    criarNo(p, p, 'normal');
+                                    adicionarAresta(`e_${p}_${req}`.replace(/\s/g, ''), p, req, 'prerequisito');
+                                }
+                            }));
+                        }
                     }
 
                     adicionarAresta(`e_${origem}_${mat.codigo}`.replace(/\s/g, ''), origem, mat.codigo, 'prerequisito');
