@@ -146,19 +146,18 @@ def _extrair_grupos_requisitos(bloco_html: str) -> List[List[str]]:
     if not bloco_html:
         return [[]]
 
-    spans = re.findall(
-        r'<span[^>]+class=["\']links["\'][^>]*>(.*?)</span>',
-        bloco_html,
-        flags=re.S | re.I,
-    )
-    if not spans:
-        return [[]]
+    # Cada bloco entre "<p>ou</p>" é um grupo E (AND), mesmo que contenha "<span> e </span>" dentro
+    partes_ou = re.split(r"<p>\s*ou\s*</p>", bloco_html, flags=re.I)
 
     grupos: List[List[str]] = []
-    for span in spans:
-        codigos = re.findall(r"ementa\.aspx\?cd=([A-Z0-9]+)", span, flags=re.I)
+    vistos = set()
+    for parte in partes_ou:
+        codigos = [c.upper() for c in re.findall(r"ementa\.aspx\?cd=([A-Z0-9]+)", parte, flags=re.I)]
         if codigos:
-            grupos.append([c.upper() for c in codigos])
+            chave = tuple(codigos)
+            if chave not in vistos:
+                vistos.add(chave)
+                grupos.append(codigos)
 
     return grupos if grupos else [[]]
 
@@ -311,23 +310,32 @@ def executar_pipeline(caminho_txt: str = CURRICULO_TXT, salvar_json: str = RELAT
 
         prereqs_filtrados: List[List[str]] = []
         ignorados_mat: List[str] = []
+        grupos_vistos = set()
 
         for grupo in info.prereqs:
-            grupo_valido = [r for r in grupo if r in catalogo_permitido]
+            if not grupo:
+                continue
             for r in grupo:
                 if r and r not in catalogo_permitido and r not in ignorados_mat:
                     ignorados_mat.append(r)
-            if grupo_valido:
-                prereqs_filtrados.append(grupo_valido)
+            # Um grupo E (AND) só é válido se TODAS as matérias dele estiverem no catálogo
+            if all(r in catalogo_permitido for r in grupo):
+                chave = tuple(grupo)
+                if chave not in grupos_vistos:
+                    grupos_vistos.add(chave)
+                    prereqs_filtrados.append(grupo)
 
         if not prereqs_filtrados:
             prereqs_filtrados = [[]]
 
         correqs_filtrados: List[List[str]] = []
+        cor_vistos = set()
         for grupo in info.correqs:
-            grupo_valido = [r for r in grupo if r in catalogo_permitido]
-            if grupo_valido:
-                correqs_filtrados.append(grupo_valido)
+            if grupo and all(r in catalogo_permitido for r in grupo):
+                chave = tuple(grupo)
+                if chave not in cor_vistos:
+                    cor_vistos.add(chave)
+                    correqs_filtrados.append(grupo)
         if not correqs_filtrados:
             correqs_filtrados = [[]]
 
