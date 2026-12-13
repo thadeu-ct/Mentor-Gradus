@@ -4,14 +4,18 @@
 
 const ATIV_STORAGE_KEY = 'mentorGradus_AtividadesComp';
 const ATIV_META_KEY = 'mentorGradus_AtividadesMeta';
+const ATIV_CURSO_KEY = 'mentorGradus_AtividadesCurso';
+const HORAS_POR_CREDITO_ACP = 15;
 const IDB_NAME = 'mentorGradus_CertificadosDB';
 const IDB_STORE = 'certificados';
 
 let atividadesLista = [];
+let formacoesCache = {};
 
 document.addEventListener('DOMContentLoaded', () => {
     carregarAtividades();
     inicializarEventosAtividades();
+    carregarCursosAtividades();
 });
 
 function abrirBancoCertificados() {
@@ -88,6 +92,69 @@ function carregarAtividades() {
     renderizarAtividades();
 }
 
+async function carregarCursosAtividades() {
+    const select = document.getElementById('ativ-curso-select');
+    if (!select) return;
+
+    try {
+        const resp = await fetch('/api/get-dados-formacoes');
+        if (!resp.ok) throw new Error('Falha ao buscar cursos');
+        formacoesCache = await resp.json();
+
+        const nomes = Object.keys(formacoesCache).sort((a, b) => a.localeCompare(b));
+        select.innerHTML = '<option value="">Selecione seu curso...</option>';
+        nomes.forEach(nome => {
+            const opt = document.createElement('option');
+            opt.value = nome;
+            opt.textContent = nome;
+            select.appendChild(opt);
+        });
+
+        let cursoSalvo = localStorage.getItem(ATIV_CURSO_KEY);
+        if (!cursoSalvo) {
+            try {
+                const estadoPlanner = JSON.parse(localStorage.getItem('mentorGradus_Estado') || '{}');
+                cursoSalvo = estadoPlanner?.selecoes?.formacoes?.[0] || '';
+            } catch { /* ignore */ }
+        }
+
+        if (cursoSalvo && formacoesCache[cursoSalvo]) {
+            select.value = cursoSalvo;
+            aplicarMetaDoCurso(cursoSalvo);
+        }
+    } catch (err) {
+        console.error(err);
+        select.innerHTML = '<option value="">Não foi possível carregar os cursos</option>';
+    }
+}
+
+function aplicarMetaDoCurso(nomeCurso) {
+    const infoEl = document.getElementById('ativ-curso-meta-info');
+    const metaInput = document.getElementById('meta-horas-input');
+    if (!nomeCurso || !formacoesCache[nomeCurso]) {
+        if (infoEl) infoEl.textContent = '';
+        return;
+    }
+
+    const dadosCurso = formacoesCache[nomeCurso];
+    const grupos = [...(dadosCurso.eletivas || []), ...(dadosCurso.optativas || [])];
+    const acp = grupos.find(g => Array.isArray(g) && typeof g[0] === 'string' && g[0].toUpperCase().startsWith('ACP'));
+
+    if (acp && Number(acp[1]) > 0) {
+        const cred = Number(acp[1]);
+        const horasReq = cred * HORAS_POR_CREDITO_ACP;
+        if (metaInput) {
+            metaInput.value = horasReq;
+            localStorage.setItem(ATIV_META_KEY, String(horasReq));
+        }
+        if (infoEl) infoEl.textContent = `Requisito de ${acp[0]}: ${cred} créditos (${horasReq} horas).`;
+    } else {
+        if (infoEl) infoEl.textContent = 'ACP não cadastrado neste curso — usando meta editável no contador.';
+    }
+
+    atualizarContadorHoras();
+}
+
 function salvarAtividadesLocal() {
     localStorage.setItem(ATIV_STORAGE_KEY, JSON.stringify(atividadesLista));
 }
@@ -95,6 +162,13 @@ function salvarAtividadesLocal() {
 function inicializarEventosAtividades() {
     const form = document.getElementById('atividade-form');
     const metaInput = document.getElementById('meta-horas-input');
+    const cursoSelect = document.getElementById('ativ-curso-select');
+
+    cursoSelect?.addEventListener('change', () => {
+        const curso = cursoSelect.value;
+        localStorage.setItem(ATIV_CURSO_KEY, curso);
+        aplicarMetaDoCurso(curso);
+    });
 
     metaInput?.addEventListener('change', () => {
         const val = Math.max(1, parseFloat(metaInput.value) || 150);
