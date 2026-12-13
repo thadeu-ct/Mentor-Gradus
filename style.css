@@ -2486,3 +2486,222 @@ h1 {
 .mat-ativa-check:disabled {
     cursor: not-allowed;
 }
+
+/* ===================== */
+/* ATIVIDADES COMPLEM.   */
+/* ===================== */
+.atividades-page {
+    flex: 1;
+    width: 100%;
+    overflow-y: auto;
+    padding: 1.75rem 2rem;
+    box-sizing: border-box;
+    background-color: #f4f7f6;
+}
+
+.atividades-container {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.atividades-hero {
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 1.75rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.atividades-hero-info h1 {
+    color: #ffffff;
+    margin: 0 0 0.45rem 0;
+    font-size: 1.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.atividades-hero-info p {
+    margin: 0;
+    color: #dfe6e9;
+    max-width: 560px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.atividades-contador-box {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    min-width: 240px;
+}
+
+.contador-numero {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+}
+
+.contador-numero span {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #1abc9c;
+    line-height: 1;
+}
+
+.contador-numero small {
+    font-size: 0.95rem;
+    color: #ecf0f1;
+}
+
+.contador-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.55rem;
+    font-size: 0.82rem;
+    color: #dfe6e9;
+}
+
+.contador-meta input {
+    width: 68px;
+    padding: 0.2rem 0.4rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.contador-progresso-barra {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 0.6rem 0 0.4rem 0;
+}
+
+.contador-progresso-fill {
+    height: 100%;
+    background: #1abc9c;
+    transition: width 0.25s ease;
+}
+
+.atividades-grid {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.atividades-card {
+    background: #ffffff;
+    border: 1px solid #e2e8e7;
+    border-radius: 12px;
+    padding: 1.4rem;
+    box-shadow: 0 3px 12px rgba(44, 62, 80, 0.05);
+}
+
+.atividades-card h2 {
+    margin: 0 0 1rem 0;
+    font-size: 1.15rem;
+    color: #2c3e50;
+}
+
+.atividades-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.atividades-list-header h2 {
+    margin: 0;
+}
+
+.ativ-hint {
+    color: #7f8c8d;
+    font-size: 0.78rem;
+}
+
+.atividades-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ativ-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: #7f8c8d;
+    border: 1px dashed #dce3e2;
+    border-radius: 10px;
+}
+
+.ativ-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #e6ebea;
+    border-radius: 10px;
+    background: #fafcfc;
+}
+
+.ativ-item-horas {
+    min-width: 68px;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    background: rgba(26, 188, 156, 0.12);
+    color: #16a085;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+}
+
+.ativ-item-horas strong {
+    font-size: 1.15rem;
+    line-height: 1.1;
+}
+
+.ativ-item-horas span {
+    font-size: 0.72rem;
+}
+
+.ativ-item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.ativ-item-titulo {
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 0.2rem;
+}
+
+.ativ-item-sub {
+    font-size: 0.8rem;
+    color: #636e72;
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.ativ-item-actions {
+    display: flex;
+    gap: 0.4rem;
+}
+
+@media (max-width: 860px) {
+    .atividades-grid {
+        grid-template-columns: 1fr;
+    }
+}

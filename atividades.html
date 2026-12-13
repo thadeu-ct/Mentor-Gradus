@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mentor Gradus - Atividades Complementares</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header id="header-placeholder"></header>
+
+    <main class="atividades-page">
+        <div class="atividades-container">
+            <!-- Contador de horas lá em cima -->
+            <section class="atividades-hero">
+                <div class="atividades-hero-info">
+                    <h1><i class="fas fa-award"></i> Atividades Complementares</h1>
+                    <p>Registre as <strong>horas recebidas no sistema</strong> (validadas pelo coordenador) e guarde seus certificados localmente no navegador.</p>
+                </div>
+
+                <div class="atividades-contador-box">
+                    <div class="contador-numero">
+                        <span id="total-horas-val">0</span>
+                        <small>horas</small>
+                    </div>
+                    <div class="contador-meta">
+                        <label for="meta-horas-input">Meta (h):</label>
+                        <input type="number" id="meta-horas-input" min="1" step="1" value="150">
+                    </div>
+                    <div class="contador-progresso-barra">
+                        <div id="contador-progresso-fill" class="contador-progresso-fill" style="width: 0%;"></div>
+                    </div>
+                    <small id="contador-resumo-texto">0 atividades registradas</small>
+                </div>
+            </section>
+
+            <div class="atividades-grid">
+                <!-- Formulário de lançamento -->
+                <section class="atividades-card">
+                    <h2>Nova Atividade</h2>
+                    <form id="atividade-form" class="atividades-form">
+                        <div class="admin-form-group">
+                            <label for="ativ-titulo">Descrição / Evento / Certificado</label>
+                            <input type="text" id="ativ-titulo" placeholder="Ex: Semana de Engenharia / Iniciação Científica" required>
+                        </div>
+
+                        <div class="admin-form-group">
+                            <label for="ativ-horas">Horas recebidas no sistema</label>
+                            <input type="number" id="ativ-horas" min="0.5" step="0.5" placeholder="Ex: 12" required>
+                            <small class="ativ-hint">Coloque exatamente o que foi aceito pelo coordenador.</small>
+                        </div>
+
+                        <div class="admin-form-group">
+                            <label for="ativ-arquivo">Certificado (opcional — salvo localmente no navegador)</label>
+                            <input type="file" id="ativ-arquivo" accept=".pdf,image/*">
+                            <small class="ativ-hint">Arquivos ficam no IndexedDB do seu navegador (persistem mesmo fechando a aba).</small>
+                        </div>
+
+                        <button type="submit" class="admin-primary-btn" style="width: 100%; justify-content: center;">
+                            <i class="fas fa-plus"></i> Adicionar Horas
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Lista de atividades -->
+                <section class="atividades-card">
+                    <div class="atividades-list-header">
+                        <h2>Histórico de Lançamentos</h2>
+                        <span id="atividades-count-badge" class="course-card-badge">0 itens</span>
+                    </div>
+                    <div id="atividades-lista" class="atividades-lista"></div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer id="footer-placeholder"></footer>
+
+    <script src="app.js"></script>
+    <script src="atividades.js"></script>
+</body>
+</html>
