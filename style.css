@@ -2705,3 +2705,58 @@ h1 {
         grid-template-columns: 1fr;
     }
 }
+
+.ativ-aviso-local {
+    position: fixed;
+    right: 20px;
+    bottom: 4.5rem;
+    z-index: 200;
+    max-width: 360px;
+    background: #ffffff;
+    border: 1px solid #dce3e2;
+    border-left: 4px solid #1abc9c;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    box-shadow: 0 8px 24px rgba(44, 62, 80, 0.16);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.82rem;
+    color: #34495e;
+    line-height: 1.45;
+}
+
+.ativ-aviso-local.escondido {
+    display: none;
+}
+
+.ativ-aviso-conteudo {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+}
+
+.ativ-aviso-conteudo i {
+    color: #16a085;
+    font-size: 1rem;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.ativ-aviso-conteudo p {
+    margin: 0;
+}
+
+.ativ-aviso-fechar {
+    background: transparent;
+    border: none;
+    color: #7f8c8d;
+    cursor: pointer;
+    padding: 2px 4px;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+}
+
+.ativ-aviso-fechar:hover {
+    color: #2c3e50;
+}

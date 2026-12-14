@@ -5,6 +5,7 @@
 const ATIV_STORAGE_KEY = 'mentorGradus_AtividadesComp';
 const ATIV_META_KEY = 'mentorGradus_AtividadesMeta';
 const ATIV_CURSO_KEY = 'mentorGradus_AtividadesCurso';
+const ATIV_AVISO_KEY = 'mentorGradus_AtividadesAvisoFechado';
 const HORAS_POR_CREDITO_ACP = 15;
 const IDB_NAME = 'mentorGradus_CertificadosDB';
 const IDB_STORE = 'certificados';
@@ -16,7 +17,23 @@ document.addEventListener('DOMContentLoaded', () => {
     carregarAtividades();
     inicializarEventosAtividades();
     carregarCursosAtividades();
+    inicializarAvisoLocal();
 });
+
+function inicializarAvisoLocal() {
+    const aviso = document.getElementById('ativ-aviso-local');
+    const fecharBtn = document.getElementById('ativ-aviso-fechar');
+    if (!aviso) return;
+
+    if (localStorage.getItem(ATIV_AVISO_KEY) !== '1') {
+        aviso.classList.remove('escondido');
+    }
+
+    fecharBtn?.addEventListener('click', () => {
+        aviso.classList.add('escondido');
+        localStorage.setItem(ATIV_AVISO_KEY, '1');
+    });
+}
 
 function abrirBancoCertificados() {
     return new Promise((resolve, reject) => {
